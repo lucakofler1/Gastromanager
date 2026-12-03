@@ -1,7 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gastromanager</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23B0611A%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2214%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3ELK%3C/text%3E%3C/svg%3E"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="theme-color" content="#F5F5F7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gastromanager</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23B0611A%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2214%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3ELK%3C/text%3E%3C/svg%3E"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <style>
 /* Layout: sticky header with tabs + event switch; Theke = tile grid + side ledger; Events = list + Abrechnung; Inventar = table + editor */
 :root{
@@ -209,6 +206,130 @@ dialog.gm p{margin:0}
 @media (prefers-reduced-motion:reduce){.tile,.tile.flash{transition:none;animation:none}}
 </style>
 
+<style id="theme-apple-bbq">
+/* ===== Design „Apple × BBQ“ · nur Website · von Luca Kofler ===== */
+:root{
+  --bg:#F5F5F7; --surface:#FFFFFF; --surface-2:#F2EFEC; --ink:#1D1D1F; --muted:#6E6E73; --line:#E6E2DE;
+  --accent:#D9480F; --accent-2:#F2711C; --accent-ink:#FFFFFF; --accent-soft:#FDEDE4;
+  --good:#248A3D; --good-soft:#E3F4E7; --warn:#B25E00; --warn-soft:#FFF1DC; --bad:#D70015; --bad-soft:#FDE6E8;
+  --char:#2B2724;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --r:18px;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 24px rgba(0,0,0,.05);
+  --shadow-lift:0 2px 6px rgba(0,0,0,.06),0 14px 34px rgba(0,0,0,.08);
+  --ember:linear-gradient(135deg,#F59A2C 0%,#EF5A1A 45%,#C2340B 100%);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#100E0D; --surface:#1B1918; --surface-2:#262321; --ink:#F5F5F7; --muted:#A1A1A6; --line:#322E2B;
+  --accent:#FF6A2B; --accent-2:#FF9442; --accent-ink:#1A0E07; --accent-soft:#3A1E11;
+  --good:#30D158; --good-soft:#123321; --warn:#FFB340; --warn-soft:#3A2A10; --bad:#FF453A; --bad-soft:#3B1715;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 26px rgba(0,0,0,.35); --shadow-lift:0 2px 8px rgba(0,0,0,.5),0 16px 36px rgba(0,0,0,.45);}}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{background:var(--bg);font-family:var(--body);font-size:15px;letter-spacing:-.01em}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:0;
+  background:radial-gradient(60% 100% at 85% -20%,rgba(242,113,28,.10),transparent 70%),radial-gradient(40% 80% at 5% -30%,rgba(43,39,36,.06),transparent 70%)}
+main.wrap,header{position:relative;z-index:1}
+
+/* Kopfzeile: Milchglas + Glutlinie */
+header{background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:0;z-index:20}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ember);opacity:.85}
+.hbar{padding-block:12px}
+.brand{font-family:var(--display);text-transform:none;font-size:22px;font-weight:700;letter-spacing:-.025em;gap:10px}
+.brand i{width:34px;height:34px;border-radius:10px;background:var(--ember);box-shadow:0 4px 14px rgba(217,72,15,.35),inset 0 1px 0 rgba(255,255,255,.35);
+  display:grid;place-items:center;font-style:normal}
+.brand i::before{content:"";width:18px;height:18px;background:#fff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c.6 3.2-1.2 5-2.7 6.6C7.6 10.4 6 12.2 6 15a6 6 0 0 0 12 0c0-2.4-1.1-4.3-2.3-5.6.1 1.5-.4 2.8-1.6 3.4.4-3.6-.9-7.6-2.1-10.8Z'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c.6 3.2-1.2 5-2.7 6.6C7.6 10.4 6 12.2 6 15a6 6 0 0 0 12 0c0-2.4-1.1-4.3-2.3-5.6.1 1.5-.4 2.8-1.6 3.4.4-3.6-.9-7.6-2.1-10.8Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.brandtxt small{font-family:var(--body);letter-spacing:.02em;text-transform:none;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px}
+nav{background:color-mix(in srgb,var(--ink) 6%,transparent);padding:3px;gap:2px}
+nav button{padding:6px 14px;font-weight:500;font-size:14px;color:var(--ink);opacity:.75;transition:background .2s,opacity .2s}
+nav button:hover{opacity:1}
+nav button[aria-selected="true"]{background:var(--surface);opacity:1;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1),0 1px 1px rgba(0,0,0,.04)}
+.evpick label,.eyebrow{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--muted)}
+
+/* Typo */
+h2{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.03em}
+h3{font-family:var(--display);text-transform:none;font-weight:600;font-size:19px;letter-spacing:-.02em}
+.cat h3{font-size:21px}
+.big,.kpi b{font-family:var(--display);letter-spacing:-.035em;font-weight:700}
+.kpi b{font-size:30px}
+
+/* Eingaben */
+select,input[type=text],input[type=number],input[type=date],input[type=password],input[type=datetime-local],form.grid textarea,.bform textarea{
+  background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:9px 12px;transition:border-color .15s,box-shadow .15s}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+form.grid label,.bform label,#login label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Buttons: Apple-Pillen, primär als Glut */
+.btn{border-radius:980px;padding:8px 16px;font-weight:500;border:1px solid var(--line);background:var(--surface);transition:transform .08s,box-shadow .15s,border-color .15s}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--ember);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 2px 10px rgba(217,72,15,.28)}
+.btn.primary:hover{box-shadow:0 4px 16px rgba(217,72,15,.38)}
+.btn.danger.armed{background:var(--bad);border-color:var(--bad)}
+.iconbtn,.userbtn{background:var(--surface);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.userbtn{font-weight:500}
+.userbtn .av{background:var(--ember);color:#fff}
+
+/* Karten */
+.panel,.kpi,.evitem,.tscroll,.staffcard,.empty,.bform fieldset{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:var(--r);box-shadow:var(--shadow);background:var(--surface)}
+.panel{padding:18px 20px}
+.kpis{gap:12px}
+.kpi{padding:16px 18px;position:relative;overflow:hidden}
+.kpi small{font-size:13px}
+.kpis .kpi:first-child::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:var(--ember)}
+.empty{border-style:solid}
+.notice{border-radius:14px;padding:12px 16px;background:var(--warn-soft)}
+.chip{border-radius:980px;font-weight:600;padding:3px 9px;letter-spacing:0}
+.chip.acc{background:var(--accent-soft);color:var(--accent)}
+
+/* Theke: Kacheln */
+.tiles{gap:12px}
+.tile{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 14px 12px;min-height:118px;transition:transform .12s,box-shadow .2s,border-color .2s}
+.tile:hover{border-color:transparent;box-shadow:var(--shadow-lift);transform:translateY(-2px)}
+.tile:active{transform:scale(.97)}
+.tile .nm{font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:-.02em;line-height:1.2}
+.tile .pr{color:var(--accent);font-weight:600}
+.tile .cnt{background:var(--surface-2);font-size:13px}
+.tile .cnt.on{background:var(--ember);color:#fff;box-shadow:0 2px 8px rgba(217,72,15,.35)}
+.tile .minus{border-radius:50%;background:var(--surface-2);border:0}
+@keyframes flash{from{background:var(--accent-soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}to{background:var(--surface)}}
+
+/* Listen, Tabellen */
+.evitem{padding:13px 16px;transition:box-shadow .2s,transform .1s}
+.evitem:hover{box-shadow:var(--shadow-lift)}
+.evitem[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent),var(--shadow)}
+table{font-size:14px}
+th{background:transparent;text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
+th,td{padding:10px 14px;border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+tr.click:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+tr.sel td{background:var(--accent-soft)}
+.bform legend{font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:-.02em}
+.seg{border-radius:11px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.seg label{border-radius:9px}
+.calc div{border-radius:12px}
+.staffcard .sname{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.03em}
+.staffcard.in{border-color:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 18%,transparent),var(--shadow)}
+
+/* Dialoge, Toast, Login */
+dialog.gm{border:0;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+dialog.gm::backdrop{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog.gm .dh{background:color-mix(in srgb,var(--surface) 85%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+dialog.gm h4{font-family:var(--display);letter-spacing:-.02em;font-weight:600}
+.toast{border-radius:980px;padding:11px 20px;background:color-mix(in srgb,var(--char) 92%,transparent);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#login{background:radial-gradient(70% 60% at 50% 0%,rgba(242,113,28,.18),transparent 70%),radial-gradient(60% 50% at 50% 110%,rgba(43,39,36,.14),transparent 70%),var(--bg)}
+#login .card{border:0;border-radius:24px;padding:34px 30px;box-shadow:0 20px 60px rgba(0,0,0,.12)}
+#login .brand{font-size:26px!important}
+#login .btn.primary{padding:12px;font-size:16px}
+
+/* Signatur */
+.sig{border-top:0;margin-top:48px}
+.mono{border:0;background:var(--ember);color:#fff;font-family:var(--display);letter-spacing:0}
+.wm{font-family:var(--display);opacity:.04;letter-spacing:-.04em}
+@media (prefers-reduced-motion:reduce){.tile,.evitem,.btn{transition:none}.tile:hover{transform:none}}
+</style>
 </head><body>
 <header>
   <div class="hbar">
