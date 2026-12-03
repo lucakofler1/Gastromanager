@@ -1,11 +1,15 @@
 -- Gastromanager · Datenbank-Setup (Supabase) · von Luca Kofler
--- Läuft im selben Supabase-Projekt wie GameBase, aber mit eigenen Tabellen (gm_…).
+-- Eigenes Supabase-Projekt „gastromanager“ (Frankfurt). Unabhängig von GameBase.
 -- Zugriff haben NUR Konten, die in gm_members eingetragen sind – alle anderen sehen nichts.
 -- Einmal komplett im Supabase SQL-Editor ausführen. Mehrfaches Ausführen ist unschädlich.
+
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------- Tabellen ----------
 create table if not exists public.gm_members (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null,
+  display_name text not null,
   is_admin boolean not null default false,
   added_at timestamptz not null default now()
 );
@@ -86,30 +90,46 @@ end $$;
 -- ---------- Benutzerverwaltung (nur Gastromanager-Admins) ----------
 create or replace function public.gm_member_list() returns table(user_id uuid, username text, display_name text, is_admin boolean)
 language sql stable security definer set search_path = public as $$
-  select m.user_id, p.username, p.display_name, m.is_admin
-  from gm_members m left join profiles p on p.id = m.user_id
-  where gm_is_member() order by m.is_admin desc, p.display_name
+  select m.user_id, m.username, m.display_name, m.is_admin
+  from gm_members m
+  where gm_is_member() order by m.is_admin desc, m.display_name
 $$;
 
-create or replace function public.gm_add_member(p_username text, p_admin boolean default false) returns void
-language plpgsql security definer set search_path = public as $$
-declare u uuid;
+create or replace function public._gm_create_account(p_username text, p_display text, p_password text, p_admin boolean) returns uuid
+language plpgsql security definer set search_path = public, extensions, auth as $$
+declare uid uuid := gen_random_uuid(); un text := lower(trim(p_username)); em text := lower(trim(p_username)) || '@gastromanager.local';
 begin
-  if not gm_is_admin() then raise exception 'Nur für Admins'; end if;
-  select id into u from profiles where username = lower(trim(p_username));
-  if u is null then raise exception 'Benutzername nicht gefunden'; end if;
-  insert into gm_members(user_id, is_admin) values (u, p_admin) on conflict (user_id) do update set is_admin = excluded.is_admin;
+  if un !~ '^[a-z0-9._-]{3,30}$' then raise exception 'Benutzername: 3–30 Zeichen, nur a–z, 0–9, . _ -'; end if;
+  if char_length(p_password) < 6 then raise exception 'Passwort mindestens 6 Zeichen'; end if;
+  if exists(select 1 from gm_members where username = un) then raise exception 'Benutzername schon vergeben'; end if;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
+  values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', em, crypt(p_password, gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), uid, uid::text, jsonb_build_object('sub', uid::text, 'email', em, 'email_verified', true), 'email', now(), now(), now());
+  insert into gm_members(user_id, username, display_name, is_admin) values (uid, un, coalesce(nullif(trim(p_display),''), un), p_admin);
+  return uid;
 end $$;
+revoke all on function public._gm_create_account(text,text,text,boolean) from public, anon, authenticated;
 
--- Neues Konto anlegen (Benutzername + Passwort) und direkt für den Gastromanager freischalten
+-- Neues Konto anlegen (nur Admins)
 create or replace function public.gm_create_user(p_username text, p_display text, p_password text, p_admin boolean default false) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare u uuid;
 begin
   if not gm_is_admin() then raise exception 'Nur für Admins'; end if;
-  u := _create_account(p_username, p_display, p_password, false);
-  insert into gm_members(user_id, is_admin) values (u, p_admin);
-  return u;
+  return _gm_create_account(p_username, p_display, p_password, p_admin);
+end $$;
+
+-- Ersteinrichtung: das allererste Konto wird Admin – geht nur, solange noch niemand existiert
+create or replace function public.gm_needs_setup() returns boolean language sql stable security definer set search_path = public as
+$$ select not exists(select 1 from gm_members) $$;
+create or replace function public.gm_bootstrap(p_username text, p_display text, p_password text) returns uuid
+language plpgsql security definer set search_path = public as $$
+begin
+  lock table gm_members in exclusive mode;
+  if exists(select 1 from gm_members) then raise exception 'Die Ersteinrichtung ist schon erledigt.'; end if;
+  return _gm_create_account(p_username, p_display, p_password, true);
 end $$;
 
 create or replace function public.gm_remove_member(p_user uuid) returns void
@@ -117,7 +137,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not gm_is_admin() then raise exception 'Nur für Admins'; end if;
   if p_user = auth.uid() then raise exception 'Du kannst dich nicht selbst entfernen'; end if;
-  delete from gm_members where user_id = p_user;
+  delete from auth.users where id = p_user;
 end $$;
 
 create or replace function public.gm_set_password(p_user uuid, p_password text) returns void
@@ -130,14 +150,12 @@ begin
 end $$;
 
 revoke all on function public.gm_update(text,text,jsonb), public.gm_next_counter(text,text), public.gm_member_list(),
-  public.gm_add_member(text,boolean), public.gm_create_user(text,text,text,boolean), public.gm_remove_member(uuid), public.gm_set_password(uuid,text) from public, anon;
+  public.gm_create_user(text,text,text,boolean), public.gm_remove_member(uuid), public.gm_set_password(uuid,text) from public, anon;
 grant execute on function public.gm_update(text,text,jsonb), public.gm_next_counter(text,text), public.gm_member_list(),
-  public.gm_add_member(text,boolean), public.gm_create_user(text,text,text,boolean), public.gm_remove_member(uuid), public.gm_set_password(uuid,text) to authenticated;
+  public.gm_create_user(text,text,text,boolean), public.gm_remove_member(uuid), public.gm_set_password(uuid,text) to authenticated;
 
--- ---------- Start: GameBase-Admins (also du) werden Gastromanager-Admins ----------
-insert into public.gm_members(user_id, is_admin)
-  select id, true from public.profiles where is_admin
-  on conflict (user_id) do nothing;
+revoke all on function public.gm_bootstrap(text,text,text) from public;
+grant execute on function public.gm_needs_setup(), public.gm_bootstrap(text,text,text) to anon, authenticated;
 
 -- ---------- Live-Aktualisierung (mehrere Geräte gleichzeitig) ----------
 do $$ begin

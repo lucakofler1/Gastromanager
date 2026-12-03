@@ -455,12 +455,14 @@ dialog.gm p{margin:0}
 <div id="login" hidden>
   <form class="card" id="loginform" autocomplete="on">
     <div class="brand" style="font-size:30px"><i aria-hidden="true"></i><span class="brandtxt">Gastromanager<small>by Luca Kofler</small></span></div>
-    <p class="muted" style="margin:0">Bitte mit deinem Benutzernamen anmelden.</p>
+    <p class="muted" style="margin:0" id="l-intro">Bitte mit deinem Benutzernamen anmelden.</p>
+    <label id="l-namerow" hidden>Dein Name<input type="text" id="l-name" placeholder="z. B. Luca"></label>
     <label>Benutzername<input type="text" id="l-user" autocomplete="username" autocapitalize="none" required></label>
     <label>Passwort<input type="password" id="l-pw" autocomplete="current-password" required></label>
+    <label id="l-pw2row" hidden>Passwort wiederholen<input type="password" id="l-pw2" autocomplete="new-password"></label>
     <p class="err" id="l-err"></p>
     <button class="btn primary" type="submit" id="l-go" style="padding:11px">Anmelden</button>
-    <p class="muted" style="font-size:12px;margin:0;text-align:center">Kein Zugang? Luca schaltet Konten frei.</p>
+    <p class="muted" style="font-size:12px;margin:0;text-align:center" id="l-foot">Kein Zugang? Luca legt Konten an.</p>
   </form>
 </div>
 
@@ -475,7 +477,7 @@ dialog.gm p{margin:0}
     <dt>Kassabuch</dt><dd>Einnahmen und Ausgaben fortlaufend nummeriert, nicht löschbar (Storno = Gegenbuchung). Kassasturz vergleicht gezähltes Bargeld mit dem Soll. Sicherung als PDF/CSV mit Zeitstempel.</dd>
     <dt>Zeiterfassung</dt><dd>Ein- und Ausstempeln pro Person, die Schicht hängt am gewählten Event. Stundenliste als PDF oder CSV.</dd>
     <dt>Speichern &amp; Geräte</dt><dd>Alles wird automatisch in der Datenbank gespeichert und ist auf jedem Gerät nach dem Login gleich – Änderungen anderer erscheinen nach wenigen Sekunden.</dd>
-    <dt>Konto</dt><dd>Über deinen Namen oben rechts: Abmelden, komplette Sicherung exportieren/importieren und (als Admin) Benutzer freischalten.</dd>
+    <dt>Konto</dt><dd>Über deinen Namen oben rechts: Abmelden, komplette Sicherung exportieren/importieren und (als Admin) Konten anlegen, Passwörter zurücksetzen und Zugänge entfernen.</dd>
   </dl></div>
 </div>
 </dialog>
@@ -496,7 +498,7 @@ dialog.gm p{margin:0}
     </div>
     <div id="a-admin" hidden>
       <h4>Benutzer</h4>
-      <p class="muted" style="font-size:13px">Nur freigeschaltete Konten sehen den Gastromanager.</p>
+      <p class="muted" style="font-size:13px">Nur diese Konten können sich anmelden. Neue Person: Konto anlegen und Benutzername + Passwort weitergeben.</p>
       <div id="a-users" style="margin-top:6px"></div>
       <form class="grid" id="a-newuser" autocomplete="off" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
         <label>Benutzername<input type="text" id="nu-user" required autocapitalize="none" placeholder="z. B. angelika"></label>
@@ -504,10 +506,6 @@ dialog.gm p{margin:0}
         <label>Passwort<input type="text" id="nu-pw" required minlength="6" placeholder="mind. 6 Zeichen"></label>
         <label class="chk" style="flex-direction:row;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)"><input type="checkbox" id="nu-admin"> Admin</label>
         <button class="btn primary" type="submit">Konto anlegen</button>
-      </form>
-      <form class="grid" id="a-adduser" autocomplete="off" style="margin-top:10px">
-        <label>Bestehendes GameBase-Konto freischalten<input type="text" id="au-user" required autocapitalize="none" placeholder="Benutzername"></label>
-        <button class="btn" type="submit">Freischalten</button>
       </form>
     </div>
   </div>
@@ -1822,10 +1820,23 @@ $("#t-csv").addEventListener("click", async ()=>{
 resetEvForm(); renderEditor(); renderMenuEditor(); renderBillEditor(); renderAll();
 (async ()=>{
   const ALL = {drinks:true,events:true,articles:true,bills:true,cash:true,staff:true,shifts:true};
-  const showLogin = msg => { $("#login").hidden = false; $("#l-err").textContent = msg || ""; setTimeout(()=>$("#l-user").focus(), 50); };
+  let setupMode = false;
+  const showLogin = async msg => {
+    setupMode = await GM.needsSetup().catch(()=>false);
+    $("#l-namerow").hidden = $("#l-pw2row").hidden = !setupMode;
+    $("#l-intro").textContent = setupMode ? "Ersteinrichtung: Leg dein Admin-Konto an. Mit diesem Benutzernamen und Passwort meldest du dich künftig an." : "Bitte mit deinem Benutzernamen anmelden.";
+    $("#l-go").textContent = setupMode ? "Admin-Konto anlegen" : "Anmelden";
+    $("#l-pw").autocomplete = setupMode ? "new-password" : "current-password";
+    $("#l-foot").hidden = setupMode;
+    $("#login").hidden = false; $("#l-err").textContent = msg || ""; setTimeout(()=>(setupMode?$("#l-name"):$("#l-user")).focus(), 50);
+  };
   $("#loginform").addEventListener("submit", async e=>{
     e.preventDefault(); const b = $("#l-go"); b.disabled = true; $("#l-err").textContent = "";
-    try{ await GM.signIn($("#l-user").value, $("#l-pw").value); await start(); }
+    try{
+      if (setupMode){ if ($("#l-pw").value !== $("#l-pw2").value) throw new Error("Die Passwörter stimmen nicht überein."); await GM.bootstrap($("#l-user").value, $("#l-name").value, $("#l-pw").value); }
+      else await GM.signIn($("#l-user").value, $("#l-pw").value);
+      await start();
+    }
     catch(err){ $("#l-err").textContent = err.message || "Anmeldung fehlgeschlagen."; }
     finally{ b.disabled = false; }
   });
@@ -1833,7 +1844,7 @@ resetEvForm(); renderEditor(); renderMenuEditor(); renderBillEditor(); renderAll
   async function start(){
     if (!(await GM.session())) return showLogin();
     me = await GM.me();
-    if (!me || me.member === false){ await GM.sb.auth.signOut(); return showLogin("Dieses Konto ist für den Gastromanager nicht freigeschaltet."); }
+    if (!me || me.member === false){ await GM.sb.auth.signOut(); return showLogin("Dieses Konto hat keinen Zugang zum Gastromanager."); }
     $("#login").hidden = true;
     $("#u-name").textContent = me.name; $("#u-av").textContent = (me.name||"?").trim().charAt(0).toUpperCase();
     db = GM.db; downloads = GM.downloads;
@@ -1863,14 +1874,14 @@ resetEvForm(); renderEditor(); renderMenuEditor(); renderBillEditor(); renderAll
     try{
       const list = await GM.rpc("gm_member_list");
       box.innerHTML = list.map(u=>`<div class="urow"><span><strong>${esc(u.display_name||u.username)}</strong> <span class="muted">${esc(u.username||"")}</span> ${u.is_admin?'<span class="chip acc">Admin</span>':""}</span>
-        ${u.user_id===me.id?'<span class="muted" style="font-size:13px">du</span>':`<span class="row"><button class="btn" type="button" data-upw="${esc(u.user_id)}">Passwort</button><button class="btn danger" type="button" data-urm="${esc(u.user_id)}">Entfernen</button></span>`}</div>`).join("");
+        ${u.user_id===me.id?'<span class="muted" style="font-size:13px">du</span>':`<span class="row"><button class="btn" type="button" data-upw="${esc(u.user_id)}">Passwort</button><button class="btn danger" type="button" data-urm="${esc(u.user_id)}">Löschen</button></span>`}</div>`).join("");
     }catch(err){ box.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
   }
   $("#a-users").addEventListener("click", async e=>{
     const rm = e.target.closest("[data-urm]"), pw = e.target.closest("[data-upw]");
     try{
-      if (rm){ if (armed!==rm){ armed=rm; rm.classList.add("armed"); rm.textContent="Wirklich?"; setTimeout(()=>{ if(armed===rm){armed=null; rm.classList.remove("armed"); rm.textContent="Entfernen";} },4000); return; }
-        armed=null; await GM.rpc("gm_remove_member",{p_user:rm.dataset.urm}); toast("Zugang entfernt"); renderUsers(); }
+      if (rm){ if (armed!==rm){ armed=rm; rm.classList.add("armed"); rm.textContent="Wirklich?"; setTimeout(()=>{ if(armed===rm){armed=null; rm.classList.remove("armed"); rm.textContent="Löschen";} },4000); return; }
+        armed=null; await GM.rpc("gm_remove_member",{p_user:rm.dataset.urm}); toast("Konto gelöscht"); renderUsers(); }
       if (pw){ const row = pw.closest(".urow"); if (row.querySelector(".pwin")) return;
         row.insertAdjacentHTML("beforeend", `<span class="row pwin"><input type="text" minlength="6" placeholder="Neues Passwort" style="width:150px"><button class="btn primary" type="button" data-upwsave="${esc(pw.dataset.upw)}">OK</button></span>`); row.querySelector(".pwin input").focus(); }
       const ps = e.target.closest("[data-upwsave]");
@@ -1880,10 +1891,6 @@ resetEvForm(); renderEditor(); renderMenuEditor(); renderBillEditor(); renderAll
   $("#a-newuser").addEventListener("submit", async e=>{
     e.preventDefault();
     try{ await GM.rpc("gm_create_user",{p_username:$("#nu-user").value.trim(), p_display:$("#nu-name").value.trim(), p_password:$("#nu-pw").value, p_admin:$("#nu-admin").checked}); toast("Konto angelegt"); e.target.reset(); renderUsers(); }catch(err){ toast(err.message); }
-  });
-  $("#a-adduser").addEventListener("submit", async e=>{
-    e.preventDefault();
-    try{ await GM.rpc("gm_add_member",{p_username:$("#au-user").value.trim(), p_admin:false}); toast("Freigeschaltet"); e.target.reset(); renderUsers(); }catch(err){ toast(err.message); }
   });
   start().catch(err=>{ console.warn(err); showDb("Verbindung zur Datenbank fehlgeschlagen. Seite neu laden."); });
 })();

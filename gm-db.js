@@ -2,9 +2,9 @@
    Stellt dieselbe Schnittstelle bereit wie der Speicher im Claude-Artifact:
    db.collection(name).onSnapshot / .doc() · db.doc("col/id").set / update / delete / onSnapshot */
 window.GM = (() => {
-  const SUPABASE_URL = 'https://sjecnlygoqpsjdwdpjma.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_WU9z2-SyDBnLEX_JlqMJOQ_HE2U8eG3';
-  const EMAIL_DOMAIN = '@wortduell.local';
+  const SUPABASE_URL = 'https://xkcpbxwvfmnkdqryadum.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_q08q3l5Gec83nWaGnXVaUg_sV_YdwJM';
+  const EMAIL_DOMAIN = '@gastromanager.local';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'gastromanager-auth', persistSession: true } });
 
   const cache = new Map();            // col -> Map(id -> data)
@@ -114,6 +114,8 @@ window.GM = (() => {
     const row = (data || []).find(r => r.user_id === s.user.id);
     return row ? { id: s.user.id, username: row.username, name: row.display_name || row.username, admin: row.is_admin } : { id: s.user.id, member: false };
   }
+  async function needsSetup() { const { data, error } = await sb.rpc('gm_needs_setup'); return !error && data === true; }
+  async function bootstrap(username, name, password) { const { error } = await sb.rpc('gm_bootstrap', { p_username: username, p_display: name, p_password: password }); if (error) throw new Error(error.message); await signIn(username, password); }
   async function signOut() { await sb.auth.signOut(); location.reload(); }
   async function rpc(name, args) { const { data, error } = await sb.rpc(name, args); if (error) throw new Error(error.message); return data; }
 
@@ -127,5 +129,5 @@ window.GM = (() => {
     await reload(); return { n, skip };
   }
 
-  return { sb, db, downloads, counter, reload, startSync, session, signIn, signOut, me, rpc, exportAll, importAll };
+  return { sb, db, downloads, counter, reload, startSync, session, signIn, signOut, needsSetup, bootstrap, me, rpc, exportAll, importAll };
 })();
