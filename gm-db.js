@@ -122,6 +122,10 @@ window.GM = (() => {
   // Sicherung: alle Daten als JSON
   async function exportAll() { await reload(); const docs = []; for (const [c, m] of cache) for (const [id, data] of m) docs.push({ col: c, id, data }); return { type: 'gastromanager-backup', version: 1, exported: new Date().toISOString(), docs }; }
   async function importAll(json, overwrite) {
+    if (json && json.format === 'gastromanager-export' && json.collections) {
+      const docs = []; for (const c in json.collections) for (const id in json.collections[c]) docs.push({ col: c, id, data: json.collections[c][id] });
+      json = { type: 'gastromanager-backup', docs };
+    }
     if (!json || json.type !== 'gastromanager-backup' || !Array.isArray(json.docs)) throw new Error('Das ist keine Gastromanager-Sicherungsdatei.');
     let n = 0, skip = 0; const rows = [];
     for (const d of json.docs) { if (!d || !d.col || !d.id) continue; if (!overwrite && col(d.col).has(d.id)) { skip++; continue; } rows.push({ col: String(d.col), id: String(d.id), data: d.data || {}, updated_at: new Date().toISOString() }); }
