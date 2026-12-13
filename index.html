@@ -256,7 +256,7 @@ h3{font-family:var(--display);text-transform:none;font-weight:600;font-size:19px
 .kpi b{font-size:30px}
 
 /* Eingaben */
-select,input[type=text],input[type=number],input[type=date],input[type=password],input[type=datetime-local],form.grid textarea,.bform textarea{
+select,input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],input[type=datetime-local],form.grid textarea,.bform textarea{
   background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:9px 12px;transition:border-color .15s,box-shadow .15s}
 select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
 form.grid label,.bform label,#login label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--muted)}
@@ -546,6 +546,19 @@ dialog.gm h4{font-family:var(--display);letter-spacing:-.02em;font-weight:600}
           </form>
           <p class="muted" style="font-size:13px;margin:10px 0 0">Die Liste enthält je Person alle Schichten, die Stunden, den Betrag zur Auszahlung und unten die Gesamtstunden aller zusammen.</p>
         </div>
+        <div class="panel">
+          <h3 style="margin-bottom:6px">Schicht nachtragen</h3>
+          <p class="muted" style="font-size:13px;margin:0 0 10px">Für vergessene oder vergangene Schichten. Endet die Schicht nach Mitternacht, einfach die Endzeit eintragen – sie zählt dann zum nächsten Tag.</p>
+          <form class="grid" id="t-postform" autocomplete="off">
+            <label style="grid-column:1/-1">Person<select id="tp-staff" required></select></label>
+            <label style="grid-column:1/-1">Event<select id="tp-event"></select></label>
+            <label>Datum<input type="date" id="tp-date" required></label>
+            <label>Von<input type="time" id="tp-from" required></label>
+            <label>Bis<input type="time" id="tp-to" required></label>
+            <p class="muted" id="tp-hint" style="grid-column:1/-1;margin:0;font-size:13px"></p>
+            <button class="btn primary" type="submit" style="grid-column:1/-1">Schicht eintragen</button>
+          </form>
+        </div>
         <details class="panel" id="staffbox">
           <summary><strong>Personen &amp; Stundensätze</strong></summary>
           <div id="stafflist" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
@@ -596,7 +609,7 @@ dialog.gm h4{font-family:var(--display);letter-spacing:-.02em;font-weight:600}
     <dt>Inventur</dt><dd>Alle Waren mit Gebinde, Einkaufspreis und Bestand. Wareneingang zubuchen, gezählten Bestand setzen, Mindestbestand für die Nachbestell-Warnung.</dd>
     <dt>Rechnungen</dt><dd>Allgemeine Rechnungen (z. B. Griller). Der Pflichtangaben-Check zeigt, was fehlt. Beim Erstellen gibt es die nächste fortlaufende Nummer, die Rechnung wird gespeichert und als PDF heruntergeladen – jederzeit erneut herunterladbar. Korrekturen nur per Storno.</dd>
     <dt>Kassabuch</dt><dd>Einnahmen und Ausgaben fortlaufend nummeriert, nicht löschbar (Storno = Gegenbuchung). Kassasturz vergleicht gezähltes Bargeld mit dem Soll. Sicherung als PDF/CSV mit Zeitstempel.</dd>
-    <dt>Zeiterfassung</dt><dd>Ein- und Ausstempeln pro Person, die Schicht hängt am gewählten Event. Stundenliste als PDF oder CSV.</dd>
+    <dt>Zeiterfassung</dt><dd>Ein- und Ausstempeln pro Person, die Schicht hängt am oben gewählten Event. Vergessene Schichten trägst du unter „Schicht nachtragen“ ein, bestehende kannst du bearbeiten (Zeiten und Event). Die Stunden und Lohnkosten erscheinen automatisch in der Abrechnung des Events. Stundenliste als PDF oder CSV.</dd>
     <dt>Speichern &amp; Geräte</dt><dd>Alles wird automatisch in der Datenbank gespeichert und ist auf jedem Gerät nach dem Login gleich – Änderungen anderer erscheinen nach wenigen Sekunden.</dd>
     <dt>Konto</dt><dd>Über deinen Namen oben rechts: Abmelden, komplette Sicherung exportieren/importieren und (als Admin) Konten anlegen, Passwörter zurücksetzen und Zugänge entfernen.</dd>
   </dl></div>
@@ -872,6 +885,14 @@ function renderEvents(){
     </form>
     <p class="muted" style="font-size:13px">Reine Kosten ohne Verkauf (z. B. Catering-Einkauf) mit Preis 0 und Kosten eintragen.</p>`}
 
+    <h3 style="margin:18px 0 8px">Personal</h3>
+    ${(()=>{ const st = eventStaff(ev.id); return st.list.length ? `<div class="tscroll"><table>
+      <thead><tr><th>Person</th><th>Schichten</th><th>Stunden</th><th>Satz</th><th>Lohnkosten</th></tr></thead>
+      <tbody>${st.sum.map(o=>`<tr><td>${esc(o.name)}${o.running?' <span class="chip good">im Dienst</span>':""}</td><td>${o.n}</td><td>${fmtDur(o.ms)}</td><td>${o.rate?eur.format(o.rate):"–"}</td><td>${o.rate?eur.format(o.pay):"–"}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td>Summe Personal</td><td>${st.list.length}</td><td>${fmtDur(st.ms)}</td><td></td><td>${eur.format(st.pay)}</td></tr></tfoot>
+    </table></div>${st.sum.some(o=>!o.rate)?`<p class="muted" style="font-size:13px">Für Personen ohne Stundensatz werden keine Lohnkosten gerechnet – Satz unter Zeiterfassung → Personen &amp; Stundensätze eintragen.</p>`:""}`
+      : `<div class="empty" style="padding:16px"><span class="muted">Noch keine Schichten für dieses Event. Stempeln oder nachtragen unter Zeiterfassung.</span></div>`; })()}
+
     <div class="panel" style="margin-top:14px">
       <dl class="kv" style="margin-top:0">
         <dt>Getränke brutto</dt><dd>${eur.format(t.rev)}</dd>
@@ -880,6 +901,7 @@ function renderEvents(){
         <dt>darin USt</dt><dd>${eur.format(g.rev-g.net)}</dd>
         <dt>Kosten (Wareneinsatz + Speisen)</dt><dd>${eur.format(g.cost)}</dd>
         <dt>Marge gesamt</dt><dd>${eur.format(g.margin)} <span class="chip ${g.margin>=0?"good":"bad"}">${pct(g.mpct)}</span></dd>
+        ${(()=>{ const st = eventStaff(ev.id); if (!st.list.length) return ""; const r = g.margin - st.pay; return `<dt>Personal (${num(hrs(st.ms),2)} Std.)</dt><dd>− ${eur.format(st.pay)}</dd><dt><strong style="color:var(--ink)">Ergebnis nach Personal</strong></dt><dd style="font-size:18px">${eur.format(r)} <span class="chip ${r>=0?"good":"bad"}">${pct(g.net?r/g.net:NaN)}</span></dd>`; })()}
       </dl>
     </div>
     ${locked?(ev.invoiceNo?`<p class="muted" style="font-size:13px">Rechnung Nr. ${esc(ev.invoiceNo)} vom ${esc(fmtDate(ev.invoiceDate))}</p>`:""):`<p class="muted" style="font-size:13px">Die Kundenrechnung kannst du als PDF erstellen, sobald das Event als abgerechnet markiert ist.</p>`}
@@ -1848,7 +1870,7 @@ function renderTimeList(){
   const ae = document.activeElement; if (ae && $("#t-body").contains(ae) && ae.tagName==="INPUT") return;
   const list = scopeShifts(S.timeScope);
   $("#t-body").innerHTML = list.length ? list.map(s=>{ const name=(S.staff.get(s.staffId)||{}).name||s.name||"?", pay=round2(hrs(shiftMs(s))*rateOf(s.staffId));
-    if (S.editShift===s.id) return `<tr class="sel"><td>${esc(name)}</td><td class="l" colspan="3"><span class="row"><input type="datetime-local" id="se-start" value="${toLocalInput(s.start)}"> bis <input type="datetime-local" id="se-end" value="${s.end?toLocalInput(s.end):""}"></span></td><td colspan="2"></td><td><span class="row"><button class="btn primary" type="button" data-ssave="${esc(s.id)}">Speichern</button><button class="btn" type="button" data-scancel>✕</button></span></td></tr>`;
+    if (S.editShift===s.id) return `<tr class="sel"><td>${esc(name)}</td><td class="l" colspan="3"><span class="row"><input type="datetime-local" id="se-start" value="${toLocalInput(s.start)}"> bis <input type="datetime-local" id="se-end" value="${s.end?toLocalInput(s.end):""}"></span></td><td colspan="2"><select id="se-event" aria-label="Event">${eventOptions(s.eventId||"")}</select></td><td><span class="row"><button class="btn primary" type="button" data-ssave="${esc(s.id)}">Speichern</button><button class="btn" type="button" data-scancel>✕</button></span></td></tr>`;
     return `<tr><td>${esc(name)}</td><td class="l">${dFmt(s.start)}</td><td>${tFmt(s.start)}</td><td>${s.end?tFmt(s.end):'<span class="chip good">läuft</span>'}</td><td>${fmtDur(shiftMs(s))}</td><td>${rateOf(s.staffId)?eur.format(pay):"–"}</td>
       <td><span class="row" style="justify-content:flex-end"><button class="btn" type="button" data-sedit="${esc(s.id)}">Bearbeiten</button><button class="btn danger" type="button" data-sdel="${esc(s.id)}">✕</button></span></td></tr>`; }).join("")
     : `<tr><td colspan="7" class="l muted">${S.loaded.shifts?"Keine Schichten in diesem Zeitraum.":"Lade …"}</td></tr>`;
@@ -1860,7 +1882,22 @@ function renderStaffList(){
   const box = $("#stafflist"); if (!box || box.contains(document.activeElement)) return;
   box.innerHTML = sortedStaff().map(p=>`<div class="srow"><input type="text" value="${esc(p.name)}" data-sname="${esc(p.id)}" aria-label="Name"><label class="srate">€/Std<input type="number" min="0" step="0.5" value="${p.rate?esc(p.rate):""}" placeholder="0" data-srate="${esc(p.id)}" aria-label="Stundensatz ${esc(p.name)}"></label><button class="btn danger" type="button" data-sremove="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">✕</button></div>`).join("") || `<p class="muted" style="margin:0">Noch keine Personen.</p>`;
 }
-function renderTime(){ renderTimeCards(); renderTimeList(); renderStaffList(); }
+function eventOptions(sel){ return `<option value="">– ohne Event –</option>` + sortedEvents().map(e=>`<option value="${esc(e.id)}"${e.id===sel?" selected":""}>${esc(fmtDate(e.date))} · ${esc(e.name)}</option>`).join(""); }
+function eventStaff(eid){ const list = [...S.shifts.values()].filter(s=>(s.eventId||"")===eid); const sum = personSummary(list); return {list, sum, ms:list.reduce((a,x)=>a+shiftMs(x),0), pay:round2(sum.reduce((a,o)=>a+o.pay,0))}; }
+function postTimes(){
+  const d = $("#tp-date").value, f = $("#tp-from").value, t = $("#tp-to").value; if (!d || !f || !t) return null;
+  const start = new Date(`${d}T${f}`).getTime(); let end = new Date(`${d}T${t}`).getTime(); if (end <= start) end += 86400000;
+  return {start, end};
+}
+function renderPostForm(){
+  const f = $("#t-postform"); if (!f || f.contains(document.activeElement)) return;
+  const ps = $("#tp-staff"), pv = ps.value; ps.innerHTML = sortedStaff().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") || `<option value="">Erst unten eine Person anlegen</option>`; if (pv && [...ps.options].some(o=>o.value===pv)) ps.value = pv;
+  const pe = $("#tp-event"), ev = pe.value || S.eventId || ""; pe.innerHTML = eventOptions(ev);
+  if (!$("#tp-date").value){ const e = S.events.get(ev); $("#tp-date").value = e ? e.date : today(); }
+  updatePostHint();
+}
+function updatePostHint(){ const x = postTimes(), h = $("#tp-hint"); if (!h) return; h.textContent = x ? `Dauer ${fmtDur(x.end-x.start)}${new Date(x.end).getDate()!==new Date(x.start).getDate()?" · endet am Folgetag":""}` : ""; }
+function renderTime(){ renderTimeCards(); renderTimeList(); renderStaffList(); renderPostForm(); }
 setInterval(()=>{ if (S.tab==="time") { renderTimeCards(); if (!S.editShift) renderTimeList(); } }, 30000);
 
 $("#staffcards").addEventListener("click", async e=>{
@@ -1880,7 +1917,7 @@ $("#t-body").addEventListener("click", async e=>{
   const sv = e.target.closest("[data-ssave]");
   if (sv){ const st = new Date($("#se-start").value).getTime(), en = $("#se-end").value ? new Date($("#se-end").value).getTime() : null;
     if (!st) return toast("Bitte eine Startzeit eingeben."); if (en && en<=st) return toast("Das Ende muss nach dem Beginn liegen.");
-    try{ await db.doc("shifts/"+sv.dataset.ssave).update({start:st, end:en}); S.editShift=null; toast("Schicht korrigiert"); renderTime(); }catch(err){ fail(err); } return; }
+    try{ await db.doc("shifts/"+sv.dataset.ssave).update({start:st, end:en, eventId:$("#se-event").value||null}); S.editShift=null; toast("Schicht korrigiert"); renderTime(); }catch(err){ fail(err); } return; }
   const del = e.target.closest("[data-sdel]");
   if (del){ if (armed!==del){ armed=del; del.classList.add("armed"); del.textContent="Löschen?"; setTimeout(()=>{ if(armed===del){armed=null; del.classList.remove("armed"); del.textContent="✕";} },4000); return; }
     armed=null; try{ await db.doc("shifts/"+del.dataset.sdel).delete(); toast("Schicht gelöscht"); }catch(err){ fail(err); } }
@@ -1897,6 +1934,19 @@ $("#stafflist").addEventListener("click", async e=>{
   const b = e.target.closest("[data-sremove]"); if (!b) return;
   if (armed!==b){ armed=b; b.classList.add("armed"); b.textContent="Entfernen?"; setTimeout(()=>{ if(armed===b){armed=null; b.classList.remove("armed"); b.textContent="✕";} },4000); return; }
   armed=null; try{ await db.doc("staff/"+b.dataset.sremove).update({active:false}); toast("Person entfernt – bisherige Schichten bleiben erhalten"); }catch(err){ fail(err); }
+});
+$("#t-postform").addEventListener("input", updatePostHint);
+$("#t-postform").addEventListener("change", e=>{ if (e.target.id==="tp-event"){ const ev = S.events.get(e.target.value); if (ev) $("#tp-date").value = ev.date; } updatePostHint(); });
+$("#t-postform").addEventListener("submit", async e=>{
+  e.preventDefault(); if (!db) return toast("Speicher nicht verfügbar.");
+  const p = S.staff.get($("#tp-staff").value), x = postTimes();
+  if (!p) return toast("Bitte eine Person wählen."); if (!x) return toast("Bitte Datum, Von und Bis ausfüllen.");
+  if (x.end - x.start > 16*3600000) return toast("Schicht länger als 16 Stunden – bitte Zeiten prüfen.");
+  const evId = $("#tp-event").value || null;
+  try{ await db.collection("shifts").doc().set({staffId:p.id, name:p.name, start:x.start, end:x.end, eventId:evId, created:Date.now(), manual:true});
+    toast(`${p.name}: ${fmtDur(x.end-x.start)} nachgetragen`); $("#tp-from").value=""; $("#tp-to").value=""; updatePostHint();
+    S.timeScope = evId ? "ev:"+evId : "m:"+toLocalInput(x.start).slice(0,7); S.timeScopeUser = true; renderTime(); renderEvents();
+  }catch(err){ fail(err); }
 });
 $("#t-addform").addEventListener("submit", async e=>{
   e.preventDefault(); const name = $("#t-newname").value.trim(); if (!name || !db) return;
@@ -2022,10 +2072,10 @@ function subscribe(){
     renderBar(); renderMenu(); renderEvents(); if (S.menuId && !S.drinks.has(S.menuId)){ S.menuId=null; renderMenuEditor(); }
   }, onErr);
   db.collection("staff").onSnapshot(snap=>{
-    S.staff = new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); S.loaded.staff=true; renderTime();
+    S.staff = new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); S.loaded.staff=true; renderTime(); renderEvents();
   }, onErr);
   db.collection("shifts").onSnapshot(snap=>{
-    S.shifts = new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); S.loaded.shifts=true; renderTimeCards(); renderTimeList();
+    S.shifts = new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); S.loaded.shifts=true; renderTimeCards(); renderTimeList(); renderEvents();
   }, onErr);
   db.collection("cash").onSnapshot(snap=>{
     S.cash = new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); S.loaded.cash=true; renderCash();
@@ -2042,7 +2092,7 @@ function subscribe(){
   }, onErr);
   db.collection("events").onSnapshot(snap=>{
     S.events = new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}])); S.loaded.events=true;
-    renderEvSelect(); renderBar(); renderEvents(); renderTimeCards(); renderTimeList();
+    renderEvSelect(); renderBar(); renderEvents(); renderTimeCards(); renderTimeList(); renderPostForm();
   }, onErr);
   db.doc("settings/main").onSnapshot(s=>{ S.settings = s.exists ? (s.data()||{}) : {}; fillCompany(); renderBills(); renderBackupInfo(); if (!S.billId && !$("#billeditor").contains(document.activeElement)) updateBillLive(); if (s.exists && typeof s.data().vat==="number"){ S.vat=s.data().vat; renderBar(); renderEvents(); renderMenu(); renderInv(); updateMenuCalc(); } }, onErr);
 }
