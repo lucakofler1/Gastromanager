@@ -821,15 +821,16 @@ function renderBar(){
 /* ---------- render: Events ---------- */
 function renderEvents(){
   const evs = sortedEvents();
-  let R=0,N=0,C=0,Q=0; for (const e of evs){ const g=grand(e.id); R+=g.rev; N+=g.net; C+=g.cost; Q+=g.drinks.qty; }
+  let R=0,N=0,C=0,Q=0,P=0,PH=0; for (const e of evs){ const g=grand(e.id); R+=g.rev; N+=g.net; C+=g.cost; Q+=g.drinks.qty; if (S.loaded.shifts){ const st=eventStaff(e.id); P+=st.pay; PH+=st.ms; } }
   $("#evkpis").innerHTML = `
     <div class="kpi"><small>Events</small><b>${evs.length}</b><small>${evs.filter(e=>e.status!=="closed").length} offen</small></div>
     <div class="kpi"><small>Umsatz brutto gesamt</small><b>${eur.format(R)}</b><small>netto ${eur.format(N)} · inkl. Speisen</small></div>
     <div class="kpi"><small>Kosten gesamt</small><b>${eur.format(C)}</b><small>${num(Q)} Getränke</small></div>
-    <div class="kpi"><small>Marge gesamt</small><b>${eur.format(N-C)}</b><small>${pct(N?(N-C)/N:NaN)} vom Netto-Umsatz</small></div>`;
+    <div class="kpi"><small>Personal gesamt</small><b>${eur.format(P)}</b><small>${num(hrs(PH),1)} Std. laut Zeiterfassung</small></div>
+    <div class="kpi"><small>Ergebnis nach Personal</small><b>${eur.format(N-C-P)}</b><small>Marge ${eur.format(N-C)} − Personal</small></div>`;
   $("#evlist").innerHTML = evs.length ? evs.map(e=>{ const g=grand(e.id); return `<button type="button" class="evitem" data-ev="${esc(e.id)}" aria-current="${e.id===S.eventId}">
       <span class="r"><strong>${esc(e.name)}</strong><span class="chip ${e.status==="closed"?"good":"acc"}">${e.status==="closed"?"abgerechnet":"offen"}</span></span>
-      <span class="r muted"><span>${esc(fmtDate(e.date))}${e.client?" · "+esc(e.client):""}</span><span>${eur.format(g.rev)}</span></span></button>`; }).join("")
+      <span class="r muted"><span>${esc(fmtDate(e.date))}${e.client?" · "+esc(e.client):""}</span><span>${eur.format(g.rev)}</span></span>${(()=>{ if (!S.loaded.shifts) return ""; const st=eventStaff(e.id); return st.list.length ? `<span class="r muted" style="font-size:13px"><span>Personal ${num(hrs(st.ms),1)} Std.</span><span>− ${eur.format(st.pay)}</span></span>` : ""; })()}</button>`; }).join("")
     : (S.loaded.events ? `<div class="empty"><span class="muted">Noch keine Events. Leg oben das erste an.</span></div>` : `<div class="empty muted">Lade …</div>`);
   const ev = S.events.get(S.eventId), box = $("#evdetail");
   if (!ev){ box.innerHTML = `<div class="empty"><h3>Abrechnung</h3><span class="muted">Wähle links ein Event, um die Abrechnung zu sehen.</span></div>`; return; }
