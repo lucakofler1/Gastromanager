@@ -609,7 +609,7 @@ dialog.gm h4{font-family:var(--display);letter-spacing:-.02em;font-weight:600}
     <dt>Inventur</dt><dd>Alle Waren mit Gebinde, Einkaufspreis und Bestand. Wareneingang zubuchen, gezählten Bestand setzen, Mindestbestand für die Nachbestell-Warnung.</dd>
     <dt>Rechnungen</dt><dd>Allgemeine Rechnungen (z. B. Griller). Der Pflichtangaben-Check zeigt, was fehlt. Beim Erstellen gibt es die nächste fortlaufende Nummer, die Rechnung wird gespeichert und als PDF heruntergeladen – jederzeit erneut herunterladbar. Korrekturen nur per Storno.</dd>
     <dt>Kassabuch</dt><dd>Einnahmen und Ausgaben fortlaufend nummeriert, nicht löschbar (Storno = Gegenbuchung). Kassasturz vergleicht gezähltes Bargeld mit dem Soll. Sicherung als PDF/CSV mit Zeitstempel.</dd>
-    <dt>Zeiterfassung</dt><dd>Ein- und Ausstempeln pro Person, die Schicht hängt am oben gewählten Event. Vergessene Schichten trägst du unter „Schicht nachtragen“ ein, bestehende kannst du bearbeiten (Zeiten und Event). Die Stunden und Lohnkosten erscheinen automatisch in der Abrechnung des Events. Stundenliste als PDF oder CSV.</dd>
+    <dt>Zeiterfassung</dt><dd>Ein- und Ausstempeln pro Person, die Schicht hängt am oben gewählten Event. Vergessene Schichten trägst du unter „Schicht nachtragen“ ein, bestehende kannst du bearbeiten (Zeiten und Event). Die Stunden werden automatisch beim Event verrechnet (Stunden × Satz brutto inkl. 20 % USt) und stehen auf der Rechnung. Stundenliste als PDF oder CSV.</dd>
     <dt>Speichern &amp; Geräte</dt><dd>Alles wird automatisch in der Datenbank gespeichert und ist auf jedem Gerät nach dem Login gleich – Änderungen anderer erscheinen nach wenigen Sekunden.</dd>
     <dt>Konto</dt><dd>Über deinen Namen oben rechts: Abmelden, komplette Sicherung exportieren/importieren und (als Admin) Konten anlegen, Passwörter zurücksetzen und Zugänge entfernen.</dd>
   </dl></div>
@@ -701,7 +701,9 @@ function extrasTotals(eid){
   for (const x of extrasOf(eid)){ const q=+x.qty||0; rev+=q*(+x.price||0); net+=q*(+x.price||0)/(1+(+x.vat||0)/100); cost+=q*(+x.cost||0); }
   return {rev,net,cost,margin:net-cost,mpct:net?(net-cost)/net:NaN};
 }
-function grand(eid){ const a=totals(eid), b=extrasTotals(eid); const rev=a.rev+b.rev, net=a.net+b.net, cost=a.cost+b.cost; return {rev,net,cost,margin:net-cost,mpct:net?(net-cost)/net:NaN,drinks:a,extras:b}; }
+const STAFF_VAT = 20;
+function staffTotals(eid){ if (!S.loaded.shifts || typeof eventStaff!=="function") return {rev:0,net:0,ms:0,sum:[],list:[]}; const st = eventStaff(eid); return {rev:st.pay, net:st.pay/(1+STAFF_VAT/100), ms:st.ms, sum:st.sum, list:st.list}; }
+function grand(eid){ const a=totals(eid), b=extrasTotals(eid), p=staffTotals(eid); const rev=a.rev+b.rev+p.rev, net=a.net+b.net+p.net, cost=a.cost+b.cost; return {rev,net,cost,margin:net-cost,mpct:net?(net-cost)/net:NaN,drinks:a,extras:b,staff:p}; }
 function sortedDrinks(onlyActive){
   return [...S.drinks.values()].filter(d => !onlyActive || d.active !== false).sort((a,b)=>{
     const ca = CAT_ORDER.indexOf(a.cat), cb = CAT_ORDER.indexOf(b.cat);
@@ -821,16 +823,16 @@ function renderBar(){
 /* ---------- render: Events ---------- */
 function renderEvents(){
   const evs = sortedEvents();
-  let R=0,N=0,C=0,Q=0,P=0,PH=0; for (const e of evs){ const g=grand(e.id); R+=g.rev; N+=g.net; C+=g.cost; Q+=g.drinks.qty; if (S.loaded.shifts){ const st=eventStaff(e.id); P+=st.pay; PH+=st.ms; } }
+  let R=0,N=0,C=0,Q=0,P=0,PH=0; for (const e of evs){ const g=grand(e.id); R+=g.rev; N+=g.net; C+=g.cost; Q+=g.drinks.qty; P+=g.staff.rev; PH+=g.staff.ms; }
   $("#evkpis").innerHTML = `
     <div class="kpi"><small>Events</small><b>${evs.length}</b><small>${evs.filter(e=>e.status!=="closed").length} offen</small></div>
-    <div class="kpi"><small>Umsatz brutto gesamt</small><b>${eur.format(R)}</b><small>netto ${eur.format(N)} · inkl. Speisen</small></div>
+    <div class="kpi"><small>Umsatz brutto gesamt</small><b>${eur.format(R)}</b><small>netto ${eur.format(N)} · inkl. Speisen &amp; Personal</small></div>
     <div class="kpi"><small>Kosten gesamt</small><b>${eur.format(C)}</b><small>${num(Q)} Getränke</small></div>
-    <div class="kpi"><small>Personal gesamt</small><b>${eur.format(P)}</b><small>${num(hrs(PH),1)} Std. laut Zeiterfassung</small></div>
-    <div class="kpi"><small>Ergebnis nach Personal</small><b>${eur.format(N-C-P)}</b><small>Marge ${eur.format(N-C)} − Personal</small></div>`;
+    <div class="kpi"><small>Personal verrechnet</small><b>${eur.format(P)}</b><small>${num(hrs(PH),1)} Std. laut Zeiterfassung</small></div>
+    <div class="kpi"><small>Marge gesamt</small><b>${eur.format(N-C)}</b><small>${pct(N?(N-C)/N:NaN)} vom Netto-Umsatz</small></div>`;
   $("#evlist").innerHTML = evs.length ? evs.map(e=>{ const g=grand(e.id); return `<button type="button" class="evitem" data-ev="${esc(e.id)}" aria-current="${e.id===S.eventId}">
       <span class="r"><strong>${esc(e.name)}</strong><span class="chip ${e.status==="closed"?"good":"acc"}">${e.status==="closed"?"abgerechnet":"offen"}</span></span>
-      <span class="r muted"><span>${esc(fmtDate(e.date))}${e.client?" · "+esc(e.client):""}</span><span>${eur.format(g.rev)}</span></span>${(()=>{ if (!S.loaded.shifts) return ""; const st=eventStaff(e.id); return st.list.length ? `<span class="r muted" style="font-size:13px"><span>Personal ${num(hrs(st.ms),1)} Std.</span><span>− ${eur.format(st.pay)}</span></span>` : ""; })()}</button>`; }).join("")
+      <span class="r muted"><span>${esc(fmtDate(e.date))}${e.client?" · "+esc(e.client):""}</span><span>${eur.format(g.rev)}</span></span>${(()=>{ if (!S.loaded.shifts) return ""; const st=eventStaff(e.id); return st.list.length ? `<span class="r muted" style="font-size:13px"><span>davon Personal ${num(hrs(st.ms),1)} Std.</span><span>${eur.format(st.pay)}</span></span>` : ""; })()}</button>`; }).join("")
     : (S.loaded.events ? `<div class="empty"><span class="muted">Noch keine Events. Leg oben das erste an.</span></div>` : `<div class="empty muted">Lade …</div>`);
   const ev = S.events.get(S.eventId), box = $("#evdetail");
   if (!ev){ box.innerHTML = `<div class="empty"><h3>Abrechnung</h3><span class="muted">Wähle links ein Event, um die Abrechnung zu sehen.</span></div>`; return; }
@@ -888,21 +890,21 @@ function renderEvents(){
 
     <h3 style="margin:18px 0 8px">Personal</h3>
     ${(()=>{ const st = eventStaff(ev.id); return st.list.length ? `<div class="tscroll"><table>
-      <thead><tr><th>Person</th><th>Schichten</th><th>Stunden</th><th>Satz</th><th>Lohnkosten</th></tr></thead>
+      <thead><tr><th>Person</th><th>Schichten</th><th>Stunden</th><th>Satz brutto</th><th>Verrechnet brutto</th></tr></thead>
       <tbody>${st.sum.map(o=>`<tr><td>${esc(o.name)}${o.running?' <span class="chip good">im Dienst</span>':""}</td><td>${o.n}</td><td>${fmtDur(o.ms)}</td><td>${o.rate?eur.format(o.rate):"–"}</td><td>${o.rate?eur.format(o.pay):"–"}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td>Summe Personal</td><td>${st.list.length}</td><td>${fmtDur(st.ms)}</td><td></td><td>${eur.format(st.pay)}</td></tr></tfoot>
-    </table></div>${st.sum.some(o=>!o.rate)?`<p class="muted" style="font-size:13px">Für Personen ohne Stundensatz werden keine Lohnkosten gerechnet – Satz unter Zeiterfassung → Personen &amp; Stundensätze eintragen.</p>`:""}`
+    </table></div>${st.sum.some(o=>!o.rate)?`<p class="muted" style="font-size:13px">Für Personen ohne Stundensatz wird nichts verrechnet – Satz unter Zeiterfassung → Personen &amp; Stundensätze eintragen.</p>`:""}`
       : `<div class="empty" style="padding:16px"><span class="muted">Noch keine Schichten für dieses Event. Stempeln oder nachtragen unter Zeiterfassung.</span></div>`; })()}
 
     <div class="panel" style="margin-top:14px">
       <dl class="kv" style="margin-top:0">
         <dt>Getränke brutto</dt><dd>${eur.format(t.rev)}</dd>
         <dt>Speisen & Extras brutto</dt><dd>${eur.format(x.rev)}</dd>
+        ${g.staff.list.length?`<dt>Personal brutto (${num(hrs(g.staff.ms),2)} Std.)</dt><dd>${eur.format(g.staff.rev)}</dd>`:""}
         <dt><strong style="color:var(--ink)">An Mieter abzurechnen</strong></dt><dd style="font-size:20px">${eur.format(g.rev)}</dd>
         <dt>darin USt</dt><dd>${eur.format(g.rev-g.net)}</dd>
         <dt>Kosten (Wareneinsatz + Speisen)</dt><dd>${eur.format(g.cost)}</dd>
         <dt>Marge gesamt</dt><dd>${eur.format(g.margin)} <span class="chip ${g.margin>=0?"good":"bad"}">${pct(g.mpct)}</span></dd>
-        ${(()=>{ const st = eventStaff(ev.id); if (!st.list.length) return ""; const r = g.margin - st.pay; return `<dt>Personal (${num(hrs(st.ms),2)} Std.)</dt><dd>− ${eur.format(st.pay)}</dd><dt><strong style="color:var(--ink)">Ergebnis nach Personal</strong></dt><dd style="font-size:18px">${eur.format(r)} <span class="chip ${r>=0?"good":"bad"}">${pct(g.net?r/g.net:NaN)}</span></dd>`; })()}
       </dl>
     </div>
     ${locked?(ev.invoiceNo?`<p class="muted" style="font-size:13px">Rechnung Nr. ${esc(ev.invoiceNo)} vom ${esc(fmtDate(ev.invoiceDate))}</p>`:""):`<p class="muted" style="font-size:13px">Die Kundenrechnung kannst du als PDF erstellen, sobald das Event als abgerechnet markiert ist.</p>`}
@@ -1107,6 +1109,7 @@ $("#evdetail").addEventListener("click", async e=>{
         "","SPEISEN & EXTRAS",["Position","Menge","Umsatz brutto","Umsatz netto","Kosten","Marge","USt %"].join(";"),
         ...xs.map(e=>{ const q=+e.qty||0, rb=q*(+e.price||0), rn=rb/(1+(+e.vat||0)/100), c=q*(+e.cost||0); return [qn(e.label),String(q).replace(".",","),f(rb),f(rn),f(c),f(rn-c),e.vat].join(";"); }),
         ["Summe Speisen & Extras","",f(xt.rev),f(xt.net),f(xt.cost),f(xt.margin)].join(";"),
+        ...(g.staff.list.length?["","PERSONAL",["Person","Stunden","Verrechnet brutto","Verrechnet netto"].join(";"), ...g.staff.sum.map(o=>[qn(o.name),f(o.h),f(o.pay),f(o.pay/(1+STAFF_VAT/100))].join(";")), ["Summe Personal",f(hrs(g.staff.ms)),f(g.staff.rev),f(g.staff.net)].join(";")]:[]),
         "",["GESAMT","",f(g.rev),f(g.net),f(g.cost),f(g.margin)].join(";")];
       if (!downloads) return toast("Download ist hier nicht verfügbar.");
       try{ await downloads.save({filename:`Abrechnung_${ev.date}_${ev.name.replace(/[^\wäöüÄÖÜß-]+/g,"_")}.csv`, data:"﻿"+lines.join("\r\n")}); }catch(err){ if (err?.code!=="declined") toast("Export fehlgeschlagen."); }
@@ -1226,9 +1229,15 @@ async function invoicePdf(ev){
       foot: [["","Summe Speisen & Extras","","",eurP(g.extras.rev)]], didParseCell: d=>{ if (d.section==="foot" && d.column.index===4) d.cell.styles.halign="right"; }});
     y = doc.lastAutoTable.finalY + 4;
   }
+  if (g.staff.sum.some(o=>o.pay)){
+    doc.autoTable({...tbl, startY:y+2, head:[[{content:"Personal",colSpan:5,styles:{fillColor:false,textColor:20,fontSize:10.5,cellPadding:{left:0,top:2,bottom:1}}}], ...head],
+      body: g.staff.sum.filter(o=>o.pay).map(o=>[pos++, pdfTxt(`Personal ${o.name}`), pdfTxt(`${num(o.h,2)} Std.`), eurP(o.rate), eurP(o.pay)]),
+      foot: [["","Summe Personal","","",eurP(g.staff.rev)]], didParseCell: d=>{ if (d.section==="foot" && d.column.index===4) d.cell.styles.halign="right"; }});
+    y = doc.lastAutoTable.finalY + 4;
+  }
   // USt-Aufstellung je Satz
   const rates = {}; const add = (r,b)=>{ rates[r] = (rates[r]||0) + b; };
-  add(S.vat, g.drinks.rev); for (const x of xs) add(+x.vat||0, (+x.qty)*(+x.price));
+  add(S.vat, g.drinks.rev); for (const x of xs) add(+x.vat||0, (+x.qty)*(+x.price)); add(STAFF_VAT, g.staff.rev);
   const sumRows = []; let netAll=0, taxAll=0;
   Object.keys(rates).map(Number).sort((a,b)=>b-a).forEach(r=>{ const b=rates[r]; if (!b) return; const n=b/(1+r/100); netAll+=n; taxAll+=b-n; sumRows.push([`Nettobetrag ${num(r)} %`, eurP(n)],[`USt ${num(r)} %`, eurP(b-n)]); });
   if (y > 240){ doc.addPage(); y = 20; }
